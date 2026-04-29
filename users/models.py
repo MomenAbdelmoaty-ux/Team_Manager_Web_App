@@ -95,6 +95,18 @@ class Task(models.Model):
     def __str__(self):
         return f"{self.name} ({self.team.name}) - Priority {self.priority}"
 
+
+
+def get_sentinel_user():
+    user, created = User.objects.get_or_create(
+        username='deleted_user',
+        defaults={'first_name': 'Deleted', 'last_name': 'User', 'is_active': False}
+    )
+    if created:
+        user.set_unusable_password()
+        user.save()
+    return user.id
+
 class Announcement(models.Model):
     TARGET_ALL      = 'all'
     TARGET_SPECIFIC = 'specific'  # one or more specific teams
@@ -108,7 +120,7 @@ class Announcement(models.Model):
     sent_at = models.DateTimeField(auto_now_add=True)
     sent_by = models.ForeignKey(
         User,
-        on_delete=models.SET_NULL,
+        on_delete=models.SET(get_sentinel_user),
         null=True,
         related_name='announcements_sent',
     )
@@ -207,7 +219,7 @@ class AttendanceSession(models.Model):
     ended_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         User,
-        on_delete=models.SET_NULL,
+        on_delete=models.SET(get_sentinel_user),
         null=True,
         related_name='attendance_sessions',
     )
